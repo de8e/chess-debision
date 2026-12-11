@@ -1,5 +1,7 @@
 # Chess Debision
 
+**Open the app: https://de8e.github.io/chess-debision/**
+
 A chess training app for your phone: paste a game from chess.com or Lichess and get a full Stockfish review, play Stockfish at ten levels, solve rated puzzles, learn openings with a spaced-repetition repertoire trainer, and work through middlegame and endgame lessons with a daily 20-minute plan.
 
 Everything runs on the device: Stockfish analyses in the browser, and your games and progress are stored locally. Nothing is sent anywhere. It works offline once installed.
