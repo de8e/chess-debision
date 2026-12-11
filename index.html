@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Chess Debision</title>
+<meta name="claude:search" content="A phone-first chess training app. Paste a game from chess.com or Lichess for a Stockfish review that grades every move from Brilliant to Blunder, play Stockfish at ten levels, solve rated Lichess puzzles, learn openings with a spaced-repetition repertoire trainer, study middlegame and endgame lessons, and follow a daily plan with progress charts. Similar to chess.com Game Review, Lichess puzzles and Chessable.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2b2118">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Debision">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="cg.css">
+<style>
+/*
+VOICE: a quiet club analysis room; the board does the talking, the panel coaches in plain sentences.
+IDEA: the scoresheet beside a wooden board, annotated in coloured ink after the game.
+PICTURE: the live board itself, full width on a phone, with an eval bar and graded-move badges on the squares.
+COLOUR and TYPE: walnut #2b2118 chrome, warm paper ground, board browns; move-grade colours are the only accents. Manrope.
+LAYOUT: phone stack (players, board, verdict, controls, tabs) with a fixed bottom bar and Paste button; two columns from 900px.
+*/
+:root{color-scheme:light dark;--bg:light-dark(#f6f2ec,#15110e);--card:light-dark(#fff,#211b16);--ink:light-dark(#1f1812,#efe6da);--mute:light-dark(#6d6258,#a99b8c);--line:light-dark(#e4dbcf,#3a3028);--wal:#2b2118;--wal2:#3d2f22;--cream:#f3e6d0;--acc:light-dark(#8a5a2b,#d9a66b);
+--c-brilliant:#1baca6;--c-great:#5b8bb4;--c-best:#6fa53d;--c-excellent:#8cb84c;--c-good:#94ab84;--c-book:#a5835f;--c-inaccuracy:#e8b51e;--c-mistake:#f39248;--c-miss:#f0695b;--c-blunder:#e23b28}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;min-height:44px;border-radius:10px}
+button:focus-visible,textarea:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+header{position:sticky;top:0;z-index:20;background:var(--wal);color:var(--cream);display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 4px) max(12px,env(safe-area-inset-right)) 4px max(14px,env(safe-area-inset-left))}
+header h1{font-size:16px;font-weight:800;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:360px){header h1{font-size:15px}header #fab span{display:none}}
+header button{width:44px;color:var(--cream)}
+main{max-width:1240px;margin:0 auto;padding:10px max(10px,env(safe-area-inset-left)) calc(80px + env(safe-area-inset-bottom))}
+.view{display:none}.view.on{display:block}
+#rv{display:none;gap:14px}#rv.on{display:grid}
+@media(min-width:900px){#rv.on{grid-template-columns:minmax(0,min(560px,calc(100vh - 170px))) minmax(0,1fr);align-items:start}.lcol{position:sticky;top:64px}}
+.plr{display:flex;align-items:center;gap:8px;padding:6px 4px;font-weight:600;font-size:15px}
+.plr .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plr .dot{width:14px;height:14px;border-radius:3px;border:1px solid #0004;flex:none}
+.plr .clk{font-variant-numeric:tabular-nums;background:var(--card);border:1px solid var(--line);padding:2px 8px;border-radius:6px;font-size:14px;white-space:nowrap}
+.bwrap{display:grid;grid-template-columns:14px minmax(0,1fr);gap:6px}
+.evb{position:relative;border-radius:4px;overflow:hidden;background:#3a3a3a}
+.evb i{position:absolute;left:0;right:0;bottom:0;background:#f4f4f4;transition:height .35s ease}
+.evb b{position:absolute;left:0;right:0;font-size:8px;text-align:center;font-weight:800;z-index:1}
+.bd{position:relative;width:100%;aspect-ratio:1}
+#board{width:100%;height:100%}
+#badges{position:absolute;inset:0;pointer-events:none}
+.badge{position:absolute;z-index:12;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:12px;box-shadow:0 1px 3px #0007;pointer-events:none;transform:translate(-55%,-35%)}
+.ib{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;color:#fff;font-weight:800;font-size:11px;flex:none;vertical-align:middle}
+.verdict{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:10px;min-height:96px}
+.verdict .t{display:flex;gap:10px;align-items:center;font-weight:800;font-size:17px}
+.verdict .s{color:var(--mute);font-size:15px;margin-top:4px}
+.lines{margin-top:8px;display:grid;gap:4px}
+.ln{display:flex;gap:8px;align-items:baseline;font-size:14px}
+.ln .e{font-weight:800;font-variant-numeric:tabular-nums;min-width:52px;text-align:right;white-space:nowrap}
+.ln .m{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.ln .k{font-size:12px;color:var(--mute);white-space:nowrap}
+.key{display:flex;gap:14px;font-size:13px;color:var(--mute);margin-top:6px;flex-wrap:wrap}
+.key span::before{content:"";display:inline-block;width:18px;height:4px;border-radius:2px;margin-right:6px;vertical-align:middle;background:var(--k)}
+.back{display:none;margin-top:10px;width:100%;background:var(--wal);color:var(--cream);font-weight:800}
+.back.on{display:block}
+.nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:10px}
+.nav button{background:var(--card);border:1px solid var(--line);font-size:20px;font-weight:800}
+.prog{margin-top:10px;font-size:13px;color:var(--mute)}
+.prog .bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:4px}
+.prog .bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.seg{display:flex;border-bottom:1px solid var(--line)}
+.seg button{flex:1;border-radius:0;font-weight:600;color:var(--mute)}
+.seg button[aria-selected=true]{color:var(--ink);box-shadow:inset 0 -3px var(--acc)}
+.pane{display:none;padding:12px 14px}.pane.on{display:block}
+.fig{position:relative;height:110px;border-bottom:1px solid var(--line);cursor:pointer;touch-action:pan-y}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.moves{max-height:min(46vh,420px);overflow-y:auto;position:relative;display:grid;align-content:start;grid-template-columns:42px minmax(0,1fr) minmax(0,1fr);row-gap:2px;font-size:15px}
+.moves .n{color:var(--mute);padding:6px 0;font-variant-numeric:tabular-nums}
+.mv{display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:8px;min-height:36px;text-align:left;justify-content:flex-start;font-weight:600}
+.mv.cur{background:light-dark(#efe3d1,#3d3127)}
+.mv .ib{width:18px;height:18px;font-size:9px}
+.var{grid-column:1/-1;font-size:14px;color:var(--mute);padding:2px 0 6px 42px;display:flex;flex-wrap:wrap;gap:2px}
+.var .mv{min-height:32px;padding:2px 6px;font-weight:600;color:var(--ink)}
+.acc{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.acc div{border-radius:12px;padding:10px 12px;border:1px solid var(--line)}
+.acc .w{background:#f4f1ea;color:#1f1812}.acc .b{background:#2d2621;color:#f3e6d0}
+.acc big{display:block;font-size:34px;font-weight:800;line-height:1.05}
+.acc small{font-size:13px;opacity:.8}
+table{border-collapse:collapse;width:100%;font-size:15px}
+td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:right}
+td:first-child,th:first-child{text-align:left}
+th{font-size:13px;color:var(--mute);font-weight:600}
+h3{font-size:15px;margin:16px 0 6px}
+p{margin:6px 0}
+.mute{color:var(--mute);font-size:14px}
+.km{display:flex;gap:10px;align-items:center;width:100%;text-align:left;padding:6px 4px;border-bottom:1px solid var(--line);border-radius:0}
+.tbars{display:flex;align-items:flex-end;gap:1px;height:90px;margin:8px 0}
+.tbars i{flex:1;background:var(--acc);border-radius:2px 2px 0 0;min-height:1px}
+.tbars i.b{background:var(--mute)}
+#tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--wal);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:0 max(4px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(4px,env(safe-area-inset-left))}
+#tabs a{color:#cdbca6;text-decoration:none;font-size:12px;font-weight:600;display:grid;justify-items:center;gap:1px;padding:8px 0 6px;min-height:52px}
+#tabs a svg{width:22px;height:22px}
+#tabs a.on{color:#fff}
+#tabs a.on svg{color:#e9c58f}
+header #fab{width:auto;background:#d9a66b;color:#24190f;font-weight:800;padding:0 16px;min-height:40px;border-radius:20px;display:flex;gap:6px;align-items:center;font-size:15px;white-space:nowrap}
+.sheet{position:fixed;inset:0;z-index:50;background:#0008;display:none;align-items:flex-end;justify-content:center}
+.sheet.on{display:flex}
+.sheet>div{background:var(--card);width:min(640px,100%);border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));max-height:90vh;overflow:auto}
+.sheet h2{margin:0 0 6px;font-size:20px}
+textarea{width:100%;min-height:150px;font:16px/1.4 ui-monospace,Menlo,monospace;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);color:var(--ink)}
+input,select{font:16px Manrope,sans-serif;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);color:var(--ink);width:100%;min-height:44px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.pri{background:var(--wal);color:var(--cream);font-weight:800;padding:0 18px;flex:1 1 100%}
+.sec{background:var(--bg);border:1px solid var(--line);padding:0 16px;font-weight:600}
+.err{color:var(--c-blunder);font-size:14px;min-height:20px;margin-top:6px}
+.gl{display:grid;gap:10px}
+.gc{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;align-items:center}
+.gc .o{grid-column:1;text-align:left;display:block;padding:0;min-height:0}
+.gc .o b{display:block;font-size:16px}
+.gc .o span{font-size:13px;color:var(--mute)}
+.gc .x{grid-row:1;grid-column:2;color:var(--mute);font-size:13px;padding:0 10px;border:1px solid var(--line)}
+.soon{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.soon h2{margin:0 0 6px;font-size:24px;line-height:1.1}
+.soon li{margin:4px 0}
+.empty{padding:30px 16px;text-align:center}
+.lbl{font-size:14px;font-weight:600;margin:12px 0 4px;display:block}
+.toggle{display:flex;gap:6px}
+.toggle button{flex:1;border:1px solid var(--line);background:var(--bg);font-weight:600}
+.toggle button[aria-pressed=true]{background:var(--wal);color:var(--cream);border-color:var(--wal)}
+/* board coordinates */
+.cg-wrap coords.files{left:0;bottom:1px;height:14px}.cg-wrap coords.files coord{text-align:right;padding-right:3px}.cg-wrap coords{font-size:10px;font-weight:800;opacity:.75;color:#6b4e33}.cg-wrap coords.ranks{left:2px;top:2px}.cg-wrap coords.ranks coord{transform:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:12px}
+.card h2{font-size:22px;margin:0 0 6px;line-height:1.15}.card h3{margin-top:14px}
+#pv,#zv,#lv,#prv{max-width:640px;margin:0 auto}
+#pv .bd,#zv .bd,#lv .bd,#prTr .bd{max-width:min(560px,calc(100vh - 230px));margin:0 auto}
+.seg.flat{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:10px;overflow:hidden}
+.seg.flat button{font-size:14px;padding:0 4px}
+.seg button[aria-pressed=true]{color:var(--ink);box-shadow:inset 0 -3px var(--acc)}
+.ztop{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 8px;font-size:15px}
+.ztop select{width:auto;max-width:55%}
+.ztop b{font-size:22px}
+.nav.n4{grid-template-columns:repeat(4,minmax(0,1fr))}.nav.n3{grid-template-columns:repeat(3,minmax(0,1fr))}.nav.n2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.nav button{font-size:16px}.nav button.pri{font-size:16px;background:var(--wal);color:var(--cream);border-color:var(--wal)}
+.bd>.cg-wrap{width:100%;height:100%}
+.toggle.wrap{flex-wrap:wrap}.toggle.wrap button{flex:1 1 30%}
+input[type=range]{padding:0;accent-color:var(--acc)}
+.gc.o2{grid-template-columns:1fr;text-align:left;display:block;width:100%;padding:12px 14px}
+.gc.o2 b{display:block;font-size:16px}.gc.o2 span{font-size:14px;color:var(--mute)}
+.gc .o{min-height:44px}
+.backL{margin:2px 0 8px;min-height:40px}
+.var.big{padding:6px 0;font-size:15px;color:var(--ink)}
+.var.big .n{color:var(--mute);padding:6px 2px 0 6px}
+.hb{display:grid;grid-template-columns:96px minmax(0,1fr) 40px;gap:8px;align-items:center;margin:6px 0;font-size:14px}
+.hb i{height:12px;border-radius:6px;background:var(--acc);display:block}.hb b{text-align:right}
+.fig.small{height:150px;border:0;cursor:default}
+.gl.two{grid-template-columns:1fr 1fr}
+.les li{margin:8px 0}
+.clk.on{background:var(--wal);color:var(--cream)}
+.gtitle{display:flex;justify-content:space-between;align-items:center;width:100%;background:var(--card);border:1px solid var(--line);padding:0 12px;margin-bottom:4px;font-weight:700;font-size:15px;gap:8px}
+.gtitle #gName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row.tight{margin-top:8px}.row.tight .sec{flex:1}
+.aibox{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--c-great);border-radius:12px;padding:10px 14px;margin-top:10px;font-size:15px}
+.aibox p{margin:6px 0}
+.plan .km{min-height:52px}
+.plan .ib{width:28px;height:28px;font-size:13px;color:#fff}
+[hidden]{display:none!important}
+.filebtn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;border-radius:10px;cursor:pointer}
+.sheet>div{max-height:92vh}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header><h1>Chess Debision</h1><button id="fab" aria-label="Paste a game"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6"/></svg>Paste<span>game</span></button><button id="flipB" aria-label="Flip board"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 4v14M7 18l-3-3M7 18l3-3M17 20V6M17 6l-3 3M17 6l3 3"/></svg></button><button id="setB" aria-label="Settings"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></header>
+<main>
+<section id="rv" class="view">
+ <div class="lcol">
+  <button class="gtitle" id="gTitle"><span id="gName">Your game</span><span class="mute">All games ›</span></button>
+  <div class="plr" id="pTop"></div>
+  <div class="bwrap"><div class="evb" id="evb"><i></i><b></b></div><div class="bd"><div id="board"></div><div id="badges"></div></div></div>
+  <div class="plr" id="pBot"></div>
+ </div>
+ <div>
+  <div class="verdict" id="verdict"><div class="t">Loading the engine…</div></div>
+  <button class="back" id="backB">↩ Back to the game</button>
+  <div class="nav"><button id="nFirst" aria-label="First move">⏮</button><button id="nPrev" aria-label="Previous move">◀</button><button id="nNext" aria-label="Next move">▶</button><button id="nLast" aria-label="Last move">⏭</button><button id="nBest" aria-label="Play the best move">★</button></div>
+  <div class="row tight"><button class="sec" id="playHere">Play this position</button></div>
+  <div class="aibox" id="aiBox" hidden></div>
+  <div class="prog" id="prog"></div>
+  <div class="panel" style="margin-top:12px">
+   <div class="fig" id="graph"><svg id="gsvg"></svg></div>
+   <div class="seg" role="tablist"><button role="tab" data-p="pMoves" aria-selected="true">Moves</button><button role="tab" data-p="pRep" aria-selected="false">Report</button><button role="tab" data-p="pTime" aria-selected="false">Clock</button></div>
+   <div class="pane on" id="pMoves"><div class="moves" id="moves"></div></div>
+   <div class="pane" id="pRep"></div>
+   <div class="pane" id="pTime"></div>
+  </div>
+ </div>
+</section>
+<section id="gv" class="view"><button class="sec backL" onclick="location.hash='review'">← Review</button><h2 style="margin:6px 0 10px;font-size:24px">Your games</h2><div class="gl" id="glist"></div><p class="mute" id="syncNote"></p></section>
+<section id="pv" class="view"></section>
+<section id="zv" class="view"></section>
+<section id="lv" class="view"></section>
+<section id="prv" class="view"></section>
+</main>
+<nav id="tabs">
+ <a href="#review" data-v="rv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V5M4 19h16M8 15l4-5 3 3 5-6"/></svg>Review</a>
+ <a href="#play" data-v="pv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 20h6M8 17h8l-1-5 2-3-3-1-1-4h-2L9 8 6 9l3 3z"/></svg>Play</a>
+ <a href="#puzzles" data-v="zv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 4h4v3a2 2 0 1 0 0 4v3h-3a2 2 0 1 1-4 0H4V7h6z"/></svg>Puzzles</a>
+ <a href="#learn" data-v="lv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h6a3 3 0 0 1 2 1 3 3 0 0 1 2-1h6v14h-6a2 2 0 0 0-2 1 2 2 0 0 0-2-1H4z"/></svg>Learn</a>
+ <a href="#progress" data-v="prv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="6"/><path d="M12 9v3l2 2"/></svg>Progress</a>
+</nav>
+<div class="sheet" id="pasteS"><div role="dialog" aria-labelledby="pasteH">
+ <h2 id="pasteH">Paste your game</h2>
+ <p class="mute">On chess.com or Lichess, open the game, tap Share, copy the PGN, then tap the box below and choose Paste. The review starts by itself.</p>
+ <textarea id="pgnIn" placeholder="[Event &quot;Live Chess&quot;] … 1. e4 e5 2. Nf3 …" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+ <div class="err" id="pgnErr"></div>
+ <div class="row"><button class="pri" id="goB">Analyse</button><button class="sec" id="sampleB">Try a sample game</button><button class="sec" id="closeP">Cancel</button></div>
+</div></div>
+<div class="sheet" id="setS"><div role="dialog" aria-labelledby="setH">
+ <h2 id="setH">Settings</h2>
+ <label class="lbl" for="uname">Your chess.com or Lichess username</label>
+ <input id="uname" autocomplete="off" autocapitalize="off" placeholder="So reviews put your side at the bottom">
+ <span class="lbl">Analysis strength</span>
+ <div class="toggle" id="depthT"><button data-d="0">Fast</button><button data-d="1">Balanced</button><button data-d="2">Deep</button></div>
+ <p class="mute" id="depthNote"></p>
+ <span class="lbl">Your data</span>
+ <p class="mute">Everything is saved on this phone only. Back it up now and then, or to move to a new phone.</p>
+ <div class="row"><button class="sec" id="bkB">Back up</button><label class="sec filebtn">Restore<input type="file" id="rsF" accept="application/json,.json" hidden></label></div>
+ <p class="mute" id="bkMsg"></p>
+ <span class="lbl">Install on your phone</span>
+ <p class="mute">iPhone: open this page in Safari, tap Share, then Add to Home Screen. Android: in Chrome, tap ⋮ then Install app. It then works offline, like a normal app.</p>
+ <button class="sec" id="instB" hidden>Install now</button>
+ <div class="row"><button class="pri" id="setDone">Done</button></div>
+</div></div>
+<div class="sheet" id="confS"><div role="dialog"><h2>Delete this game?</h2><p class="mute" id="confT"></p><div class="row"><button class="pri" id="confY" style="background:var(--c-blunder)">Delete</button><button class="sec" id="confN">Keep</button></div></div></div>
+<script type="module" src="app.js"></script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
+</body>
+</html>
