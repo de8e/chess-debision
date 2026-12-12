@@ -1,6 +1,6 @@
 {
-  "name": "Chebe",
-  "short_name": "Chebe",
+  "name": "CheBe",
+  "short_name": "CheBe",
   "description": "Review your chess games with Stockfish, play, solve puzzles and learn openings and endgames.",
   "start_url": "./",
   "scope": "./",

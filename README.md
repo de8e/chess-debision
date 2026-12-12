@@ -1,4 +1,4 @@
-# Chebe
+# CheBe
 
 **Open the app: https://de8e.github.io/chebe/**
 

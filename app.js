@@ -326,12 +326,12 @@ $('#setDone').onclick=()=>{S.user=$('#uname').value.trim();saveS();$('#setS').cl
 /* backup and restore */
 function backupBlob(){return new Blob([JSON.stringify({app:'chess-debision',v:1,at:Date.now(),settings:S,state:ST,games:[...games.values()]})],{type:'application/json'})}
 $('#bkB').onclick=async()=>{const name=`chebe-backup-${today()}.json`;const blob=backupBlob();
- try{const f=new File([blob],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Chebe backup'});$('#bkMsg').textContent='Backup shared.';return}}catch(e){if(e&&e.name==='AbortError')return}
+ try{const f=new File([blob],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'CheBe backup'});$('#bkMsg').textContent='Backup shared.';return}}catch(e){if(e&&e.name==='AbortError')return}
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();$('#bkMsg').textContent='Backup saved as '+name+'.'};
 $('#rsF').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(j.app!=='chess-debision')throw 0;
  for(const g of j.games||[]){const l=games.get(g.id);if(!l||(g.ev||[]).filter(Boolean).length>=(l.ev||[]).filter(Boolean).length)games.set(g.id,g)}persistLocal();
  if(j.state){for(const k of Object.keys(ST))Reflect.deleteProperty(ST,k);Object.assign(ST,j.state);saveState()}if(j.settings){Object.assign(S,j.settings);saveS()}
- $('#bkMsg').textContent=`Restored ${(j.games||[]).length} games and your progress. Reloading…`;setTimeout(()=>location.reload(),900)}catch{$('#bkMsg').textContent='That file is not a Chebe backup.'}e.target.value=''};
+ $('#bkMsg').textContent=`Restored ${(j.games||[]).length} games and your progress. Reloading…`;setTimeout(()=>location.reload(),900)}catch{$('#bkMsg').textContent='That file is not a CheBe backup.'}e.target.value=''};
 let instEv=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('#instB').hidden=false});
 $('#instB').onclick=async()=>{if(!instEv)return;instEv.prompt();await instEv.userChoice;instEv=null;$('#instB').hidden=true};
 /* routing */
