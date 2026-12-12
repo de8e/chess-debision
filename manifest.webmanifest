@@ -1,6 +1,6 @@
 {
-  "name": "Chess Debision",
-  "short_name": "Debision",
+  "name": "Chebe",
+  "short_name": "Chebe",
   "description": "Review your chess games with Stockfish, play, solve puzzles and learn openings and endgames.",
   "start_url": "./",
   "scope": "./",

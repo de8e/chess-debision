@@ -67,7 +67,7 @@ function checkEnd(){const c=g.c;if(!c.isGameOver())return false;
  if(c.isCheckmate()){const loser=c.turn();end(loser===g.me?'Checkmate. Stockfish wins.':'Checkmate. You win!',loser==='w'?'0-1':'1-0')}
  else end(c.isStalemate()?'Stalemate.':c.isThreefoldRepetition()?'Draw by repetition.':c.isInsufficientMaterial()?'Draw: not enough material.':'Draw by the 50-move rule.','1/2-1/2');return true}
 function pgn(){const c=new Chess(g.start||undefined);const h=g.c.history();let i=0;const d=new Date();
- c.setHeader('Event','Practice game');c.setHeader('Site','Chess Debision');c.setHeader('Date',`${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}`);
+ c.setHeader('Event','Practice game');c.setHeader('Site','Chebe');c.setHeader('Date',`${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}`);
  c.setHeader('White',g.me==='w'?'You':'Stockfish level '+g.lv);c.setHeader('Black',g.me==='b'?'You':'Stockfish level '+g.lv);c.setHeader('Result',g.over.res);if(g.base)c.setHeader('TimeControl',g.base+'+'+g.inc);
  for(const s of h){c.move(s);if(g.base){const t=Math.max(0,Math.round(g.clks[i]||0));c.setComment(`[%clk ${Math.floor(t/3600)}:${String(Math.floor(t%3600/60)).padStart(2,'0')}:${String(t%60).padStart(2,'0')}]`)}i++}
  return c.pgn()}
